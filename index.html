@@ -1,0 +1,793 @@
+ 
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI对话查看器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f7;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .file-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .file-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-1px);
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 300px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23666" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>') no-repeat 15px center;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .export-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .export-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .export-btn:hover {
+            background: #0da271;
+        }
+
+        .export-btn.secondary {
+            background: #6b7280;
+        }
+
+        .export-btn.secondary:hover {
+            background: #5c6370;
+        }
+
+        .export-btn.disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .format-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-left: 10px;
+        }
+
+        .format-option {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .format-option:hover {
+            background: #f3f4f6;
+        }
+
+        .format-option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .conversations-list {
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        .conversation-item {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .conversation-item:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .conversation-header {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .conversation-checkbox {
+            margin-right: 15px;
+        }
+
+        .conversation-title {
+            flex: 1;
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        .conversation-time {
+            color: #6b7280;
+            font-size: 13px;
+            margin-right: 15px;
+        }
+
+        .detail-btn {
+            background: none;
+            border: 1px solid #d1d5db;
+            color: #4b5563;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .detail-btn:hover {
+            background: #f3f4f6;
+            border-color: #9ca3af;
+        }
+
+        .conversation-content {
+            padding: 0 20px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: #f9fafb;
+            border-top: 1px solid #f3f4f6;
+        }
+
+        .conversation-content.expanded {
+            padding: 20px;
+            max-height: 1000px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .user-message {
+            background: white;
+            border-left: 4px solid #667eea;
+            margin-right: 20px;
+        }
+
+        .ai-message {
+            background: #f0f4ff;
+            border-left: 4px solid #10b981;
+            margin-left: 20px;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .message-role {
+            font-weight: 600;
+        }
+
+        .message-role.user {
+            color: #667eea;
+        }
+
+        .message-role.ai {
+            color: #10b981;
+        }
+
+        .message-time {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        .message-text {
+            line-height: 1.6;
+        }
+
+        footer {
+            padding: 20px 30px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            border-top: 1px solid #eaeaea;
+            background: #f8f9fa;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #4b5563;
+        }
+
+        .selected-count {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-box {
+                max-width: 100%;
+            }
+            
+            .export-controls {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .conversation-header {
+                flex-wrap: wrap;
+            }
+            
+            .conversation-time {
+                margin-top: 5px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI对话查看器</h1>
+            <p class="subtitle">勾选对话后点击导出按钮，将对话下载为 .txt、.md 或 .html 格式的单独文件</p>
+        </header>
+
+        <div class="controls">
+            <div class="file-selector">
+                <button class="file-btn" id="loadFileBtn">
+                    <span>选择文件</span>
+                </button>
+                <span id="fileStatus">未选择文件</span>
+                <input type="file" id="fileInput" accept=".json,.txt" style="display: none;">
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索关键词...">
+            </div>
+
+            <div class="export-controls">
+                <button class="export-btn disabled" id="exportBtn">
+                    导出 <span id="selectedCount">(0)</span>
+                </button>
+                <button class="export-btn secondary" id="exportMdBtn">
+                    导出 Markdown
+                </button>
+                <button class="export-btn secondary" id="exportHtmlBtn">
+                    导出 HTML
+                </button>
+                
+                <div class="format-selector">
+                    <span>格式:</span>
+                    <div class="format-option selected" data-format="txt">TXT</div>
+                    <div class="format-option" data-format="md">Markdown</div>
+                    <div class="format-option" data-format="html">HTML</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="conversations-list" id="conversationsList">
+            <!-- 对话列表会动态生成在这里 -->
+            <div class="empty-state">
+                <h3>尚未加载对话数据</h3>
+                <p>请点击"选择文件"按钮加载JSON格式的对话数据</p>
+                <p><small>支持格式: {"conversations": [{"title": "对话标题", "time": "时间", "messages": [...]}]}</small></p>
+            </div>
+        </div>
+
+        <footer>
+            © 2023 AI对话查看器 | 问题及帮助建议请联系: support@example.com
+        </footer>
+    </div>
+
+    <script>
+        // 模拟对话数据
+        const sampleData = {
+            conversations: [
+                {
+                    id: 1,
+                    title: "Python编程问题解答",
+                    time: "2023-10-05 14:30",
+                    messages: [
+                        {
+                            role: "user",
+                            content: "如何在Python中反转字符串？",
+                            time: "14:30"
+                        },
+                        {
+                            role: "ai",
+                            content: "在Python中，有几种方法可以反转字符串：\n\n1. 使用切片：`reversed_str = original_str[::-1]`\n2. 使用reversed()函数：`reversed_str = ''.join(reversed(original_str))`\n3. 使用循环：`reversed_str = ''`\n   `for char in original_str:`\n       `reversed_str = char + reversed_str`",
+                            time: "14:31"
+                        },
+                        {
+                            role: "user",
+                            content: "哪种方法效率最高？",
+                            time: "14:32"
+                        },
+                        {
+                            role: "ai",
+                            content: "切片方法（`str[::-1]`）通常是效率最高的，因为它是用C实现的，并且是Python内置的优化操作。\n\n对于大型字符串，切片方法比使用循环快得多。reversed()方法也不错，但切片通常是最简洁高效的选择。",
+                            time: "14:32"
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "JavaScript异步编程讨论",
+                    time: "2023-10-04 10:15",
+                    messages: [
+                        {
+                            role: "user",
+                            content: "Promise和async/await有什么区别？",
+                            time: "10:15"
+                        },
+                        {
+                            role: "ai",
+                            content: "Promise和async/await都是处理异步操作的方法，但语法和用法不同：\n\n**Promise**:\n- 使用.then()和.catch()处理结果和错误\n- 链式调用，但可能产生回调地狱\n\n**async/await**:\n- 基于Promise的语法糖\n- 使异步代码看起来像同步代码\n- 使用try/catch处理错误\n- 更易读和维护\n\nasync/await本质上仍然是使用Promise，但提供了更简洁的语法。",
+                            time: "10:16"
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "机器学习基础概念",
+                    time: "2023-10-03 16:45",
+                    messages: [
+                        {
+                            role: "user",
+                            content: "什么是过拟合？如何避免？",
+                            time: "16:45"
+                        },
+                        {
+                            role: "ai",
+                            content: "过拟合是指模型在训练数据上表现很好，但在未见过的测试数据上表现不佳的现象。\n\n避免过拟合的方法：\n1. 获取更多训练数据\n2. 使用正则化技术（L1/L2正则化）\n3. 使用Dropout（神经网络）\n4. 简化模型（减少参数）\n5. 交叉验证\n6. 早停法（Early Stopping）\n7. 数据增强",
+                            time: "16:46"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // 当前选中的对话ID
+        let selectedConversations = new Set();
+        let conversationsData = [];
+        let filteredConversations = [];
+        let currentFormat = 'txt';
+
+        // DOM元素
+        const fileInput = document.getElementById('fileInput');
+        const loadFileBtn = document.getElementById('loadFileBtn');
+        const fileStatus = document.getElementById('fileStatus');
+        const searchInput = document.getElementById('searchInput');
+        const exportBtn = document.getElementById('exportBtn');
+        const exportMdBtn = document.getElementById('exportMdBtn');
+        const exportHtmlBtn = document.getElementById('exportHtmlBtn');
+        const selectedCount = document.getElementById('selectedCount');
+        const conversationsList = document.getElementById('conversationsList');
+        const formatOptions = document.querySelectorAll('.format-option');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 加载示例数据
+            loadConversations(sampleData.conversations);
+            
+            // 绑定事件
+            loadFileBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileUpload);
+            
+            searchInput.addEventListener('input', handleSearch);
+            
+            exportBtn.addEventListener('click', handleExport);
+            exportMdBtn.addEventListener('click', () => handleExport('md'));
+            exportHtmlBtn.addEventListener('click', () => handleExport('html'));
+            
+            // 格式选择
+            formatOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    formatOptions.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    currentFormat = option.dataset.format;
+                });
+            });
+        });
+
+        // 处理文件上传
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            fileStatus.textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.conversations) {
+                        loadConversations(data.conversations);
+                    } else {
+                        alert('文件格式不正确，请确保包含"conversations"字段');
+                    }
+                } catch (error) {
+                    alert('解析JSON文件时出错: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 加载对话数据
+        function loadConversations(conversations) {
+            conversationsData = conversations;
+            filteredConversations = [...conversations];
+            renderConversations();
+        }
+
+        // 渲染对话列表
+        function renderConversations() {
+            if (filteredConversations.length === 0) {
+                conversationsList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>未找到对话</h3>
+                        <p>尝试调整搜索关键词</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            conversationsList.innerHTML = filteredConversations.map(conv => `
+                <div class="conversation-item" data-id="${conv.id}">
+                    <div class="conversation-header">
+                        <input type="checkbox" class="conversation-checkbox" 
+                               ${selectedConversations.has(conv.id) ? 'checked' : ''}
+                               onchange="toggleConversationSelection(${conv.id})">
+                        <div class="conversation-title">${conv.title}</div>
+                        <div class="conversation-time">${conv.time}</div>
+                        <button class="detail-btn" onclick="toggleConversationDetail(${conv.id})">
+                            详情
+                        </button>
+                    </div>
+                    <div class="conversation-content" id="content-${conv.id}">
+                        ${conv.messages.map(msg => `
+                            <div class="message ${msg.role === 'user' ? 'user-message' : 'ai-message'}">
+                                <div class="message-header">
+                                    <span class="message-role ${msg.role}">
+                                        ${msg.role === 'user' ? '用户' : 'AI助手'}
+                                    </span>
+                                    <span class="message-time">${msg.time}</span>
+                                </div>
+                                <div class="message-text">${formatMessageContent(msg.content)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 格式化消息内容（处理换行等）
+        function formatMessageContent(content) {
+            return content.replace(/\n/g, '<br>');
+        }
+
+        // 切换对话选择
+        window.toggleConversationSelection = function(id) {
+            if (selectedConversations.has(id)) {
+                selectedConversations.delete(id);
+            } else {
+                selectedConversations.add(id);
+            }
+            updateExportButton();
+        }
+
+        // 切换对话详情
+        window.toggleConversationDetail = function(id) {
+            const contentElement = document.getElementById(`content-${id}`);
+            const isExpanded = contentElement.classList.contains('expanded');
+            
+            // 关闭所有其他展开的对话
+            document.querySelectorAll('.conversation-content.expanded').forEach(el => {
+                if (el.id !== `content-${id}`) {
+                    el.classList.remove('expanded');
+                }
+            });
+            
+            // 切换当前对话
+            contentElement.classList.toggle('expanded');
+            
+            // 更新按钮文本
+            const btn = contentElement.parentElement.querySelector('.detail-btn');
+            btn.textContent = isExpanded ? '详情' : '收起';
+        }
+
+        // 处理搜索
+        function handleSearch() {
+            const query = searchInput.value.toLowerCase().trim();
+            
+            if (!query) {
+                filteredConversations = [...conversationsData];
+            } else {
+                filteredConversations = conversationsData.filter(conv => {
+                    // 搜索标题和内容
+                    const inTitle = conv.title.toLowerCase().includes(query);
+                    const inContent = conv.messages.some(msg => 
+                        msg.content.toLowerCase().includes(query)
+                    );
+                    return inTitle || inContent;
+                });
+            }
+            
+            renderConversations();
+        }
+
+        // 更新导出按钮状态
+        function updateExportButton() {
+            const count = selectedConversations.size;
+            selectedCount.textContent = `(${count})`;
+            
+            if (count > 0) {
+                exportBtn.classList.remove('disabled');
+                exportBtn.disabled = false;
+            } else {
+                exportBtn.classList.add('disabled');
+                exportBtn.disabled = true;
+            }
+        }
+
+        // 处理导出
+        function handleExport(format = null) {
+            const exportFormat = format || currentFormat;
+            const selectedIds = Array.from(selectedConversations);
+            
+            if (selectedIds.length === 0) {
+                alert('请先选择要导出的对话');
+                return;
+            }
+            
+            selectedIds.forEach(id => {
+                const conversation = conversationsData.find(c => c.id === id);
+                if (conversation) {
+                    exportConversation(conversation, exportFormat);
+                }
+            });
+            
+            // 显示导出成功提示
+            alert(`已导出 ${selectedIds.length} 个对话为 ${exportFormat.toUpperCase()} 格式`);
+        }
+
+        // 导出单个对话
+        function exportConversation(conversation, format) {
+            let content = '';
+            const filename = `${conversation.title.replace(/[^\w\u4e00-\u9fa5]/g, '_')}.${format}`;
+            
+            switch(format) {
+                case 'txt':
+                    content = generateTxtContent(conversation);
+                    break;
+                case 'md':
+                    content = generateMarkdownContent(conversation);
+                    break;
+                case 'html':
+                    content = generateHtmlContent(conversation);
+                    break;
+            }
+            
+            // 创建下载链接
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 生成TXT内容
+        function generateTxtContent(conversation) {
+            let content = `对话标题: ${conversation.title}\n`;
+            content += `时间: ${conversation.time}\n`;
+            content += '='.repeat(50) + '\n\n';
+            
+            conversation.messages.forEach(msg => {
+                const role = msg.role === 'user' ? '用户' : 'AI助手';
+                content += `${role} (${msg.time}):\n`;
+                content += msg.content + '\n\n';
+            });
+            
+            return content;
+        }
+
+        // 生成Markdown内容
+        function generateMarkdownContent(conversation) {
+            let content = `# ${conversation.title}\n\n`;
+            content += `**时间:** ${conversation.time}\n\n`;
+            content += '---\n\n';
+            
+            conversation.messages.forEach(msg => {
+                const role = msg.role === 'user' ? '用户' : 'AI助手';
+                content += `## ${role} (${msg.time})\n\n`;
+                content += msg.content + '\n\n';
+            });
+            
+            return content;
+        }
+
+        // 生成HTML内容
+        function generateHtmlContent(conversation) {
+            let content = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>${conversation.title}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; }
+                    h1 { color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+                    .message { margin: 20px 0; padding: 15px; border-radius: 8px; }
+                    .user { background: #f0f4ff; border-left: 4px solid #667eea; }
+                    .ai { background: #f0fff4; border-left: 4px solid #10b981; }
+                    .role { font-weight: bold; margin-bottom: 5px; }
+                    .time { color: #666; font-size: 0.9em; }
+                    .meta { color: #666; margin-bottom: 20px; }
+                </style>
+            </head>
+            <body>
+                <h1>${conversation.title}</h1>
+                <div class="meta">时间: ${conversation.time}</div>
+            `;
+            
+            conversation.messages.forEach(msg => {
+                const roleClass = msg.role === 'user' ? 'user' : 'ai';
+                const roleText = msg.role === 'user' ? '用户' : 'AI助手';
+                content += `
+                <div class="message ${roleClass}">
+                    <div class="role">${roleText}</div>
+                    <div class="time">${msg.time}</div>
+                    <div>${msg.content.replace(/\n/g, '<br>')}</div>
+                </div>
+                `;
+            });
+            
+            content += `
+            </body>
+            </html>
+            `;
+            
+            return content;
+        }
+
+        // 全选/取消全选功能（可选添加）
+        function selectAllConversations() {
+            const checkboxes = document.querySelectorAll('.conversation-checkbox');
+            const allSelected = filteredConversations.every(conv => 
+                selectedConversations.has(conv.id)
+            );
+            
+            if (allSelected) {
+                // 取消全选
+                filteredConversations.forEach(conv => {
+                    selectedConversations.delete(conv.id);
+                });
+            } else {
+                // 全选
+                filteredConversations.forEach(conv => {
+                    selectedConversations.add(conv.id);
+                });
+            }
+            
+            renderConversations();
+            updateExportButton();
+        }
+    </script>
+</body>
+</html>
